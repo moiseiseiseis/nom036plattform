@@ -56,10 +56,10 @@ export default async function GraciasPage({
         </p>
         <BotonDescarga
           href={`/evaluar/${token}/informe`}
-          nombreRespaldo="Informe-prediagnostico-empresarial-PRELIMINAR.docx"
+          nombreRespaldo="Informe-prediagnostico-empresarial-PRELIMINAR.pdf"
           className="mt-1 min-h-12 rounded-xl bg-blue-700 px-6 text-base font-semibold text-white transition-colors hover:bg-blue-800 focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 focus-visible:outline-none"
         >
-          Descargar informe preliminar
+          Descargar informe preliminar (PDF)
         </BotonDescarga>
         <p className="text-xs text-gray-500">
           Puede tardar hasta un minuto en generarse.

@@ -1,27 +1,12 @@
-import { NextResponse, type NextRequest } from "next/server";
-import { descargarInformeDocx } from "@/lib/informes";
+import type { NextRequest } from "next/server";
+import { responderInforme } from "@/lib/informes";
 
+/** Informe oficial, en Word (por defecto) o en PDF con `?formato=pdf`. */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const revision = req.nextUrl.searchParams.get("revision") !== "false";
-  const respuesta = await descargarInformeDocx(id, { revision });
-
-  if (!respuesta.ok) {
-    return NextResponse.json(
-      { error: "No se pudo generar el informe" },
-      { status: respuesta.status }
-    );
-  }
-
-  const contenido = await respuesta.arrayBuffer();
-  return new NextResponse(contenido, {
-    status: 200,
-    headers: {
-      "Content-Type":
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "Content-Disposition":
-        respuesta.headers.get("content-disposition") ??
-        'attachment; filename="Informe-prediagnostico-empresarial.docx"',
-    },
+  const { searchParams } = req.nextUrl;
+  return responderInforme(id, {
+    formato: searchParams.get("formato") === "pdf" ? "pdf" : "docx",
+    revision: searchParams.get("revision") !== "false",
   });
 }

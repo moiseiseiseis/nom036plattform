@@ -48,13 +48,44 @@ export async function obtenerResumenInforme(evaluacionId: string): Promise<Resum
   return res.json();
 }
 
-export async function descargarInformeDocx(
+export type FormatoInforme = "docx" | "pdf";
+
+const TIPO_POR_FORMATO: Record<FormatoInforme, string> = {
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  pdf: "application/pdf",
+};
+
+/** Pide el informe al servicio y arma la respuesta de descarga para el
+ * navegador. La usan el panel y la página pública. */
+export async function responderInforme(
   evaluacionId: string,
-  { revision = true, preliminar = false }: { revision?: boolean; preliminar?: boolean } = {}
+  {
+    formato,
+    revision = false,
+    preliminar = false,
+  }: { formato: FormatoInforme; revision?: boolean; preliminar?: boolean }
 ): Promise<Response> {
-  const query = `revision=${revision}&preliminar=${preliminar}`;
-  return fetch(`${urlServicioPython()}/informes/${evaluacionId}?${query}`, {
+  const query = `revision=${revision}&preliminar=${preliminar}&formato=${formato}`;
+  const respuesta = await fetch(`${urlServicioPython()}/informes/${evaluacionId}?${query}`, {
     cache: "no-store",
+  });
+  const tipo = TIPO_POR_FORMATO[formato];
+  if (!respuesta.ok || !respuesta.headers.get("content-type")?.startsWith(tipo)) {
+    return Response.json(
+      { error: "No se pudo generar el informe" },
+      { status: respuesta.status === 404 ? 404 : 502 }
+    );
+  }
+
+  const nombreRespaldo = `Informe-prediagnostico-empresarial${preliminar ? "-PRELIMINAR" : ""}.${formato}`;
+  return new Response(await respuesta.arrayBuffer(), {
+    headers: {
+      "Content-Type": tipo,
+      "Content-Disposition":
+        respuesta.headers.get("content-disposition") ??
+        `attachment; filename="${nombreRespaldo}"`,
+      "Cache-Control": "no-store",
+    },
   });
 }
 

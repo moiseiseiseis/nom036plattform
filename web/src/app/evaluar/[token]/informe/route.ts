@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { descargarInformeDocx } from "@/lib/informes";
+import { responderInforme } from "@/lib/informes";
 
 /**
- * Informe PRELIMINAR para la empresa que acaba de responder: el mismo
+ * Informe PRELIMINAR en PDF para la empresa que acaba de responder: el mismo
  * enlace único es la credencial, igual que para el formulario. Solo existe
  * una vez enviada la autoevaluación. El oficial (revisado y firmado) lo
  * descarga el equipo desde el panel.
@@ -21,19 +21,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     return NextResponse.json({ error: "La autoevaluación aún no se ha enviado" }, { status: 409 });
   }
 
-  const respuesta = await descargarInformeDocx(evaluacion.id, { revision: false, preliminar: true });
-  if (!respuesta.ok) {
-    return NextResponse.json({ error: "No se pudo generar el informe" }, { status: 502 });
-  }
-
-  return new NextResponse(await respuesta.arrayBuffer(), {
-    status: 200,
-    headers: {
-      "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "Content-Disposition":
-        respuesta.headers.get("content-disposition") ??
-        'attachment; filename="Informe-prediagnostico-empresarial-PRELIMINAR.docx"',
-      "Cache-Control": "no-store",
-    },
-  });
+  return responderInforme(evaluacion.id, { formato: "pdf", preliminar: true });
 }

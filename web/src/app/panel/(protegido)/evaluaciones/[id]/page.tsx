@@ -189,7 +189,14 @@ async function SeccionResultados({
           nombreRespaldo="Informe-prediagnostico-empresarial.docx"
           className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-gray-800"
         >
-          Descargar informe (.docx)
+          Descargar en Word
+        </BotonDescarga>
+        <BotonDescarga
+          href={`/panel/api/informes/${evaluacionId}?revision=false&formato=pdf`}
+          nombreRespaldo="Informe-prediagnostico-empresarial.pdf"
+          className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-gray-800"
+        >
+          Descargar en PDF
         </BotonDescarga>
         {estado === "completado" && (
           <form action={marcarRevisadoAction.bind(null, evaluacionId)}>

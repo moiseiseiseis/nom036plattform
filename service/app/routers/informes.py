@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 
@@ -5,6 +7,11 @@ from app.db import get_connection
 from app.reportes import EvaluacionNoEncontrada, calcular_resultados, fetch_datos_evaluacion, generar_informe
 
 router = APIRouter(prefix="/informes", tags=["informes"])
+
+TIPO_POR_FORMATO = {
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "pdf": "application/pdf",
+}
 
 
 @router.get("/{evaluacion_id}/resumen")
@@ -49,7 +56,12 @@ def resumen_informe(evaluacion_id: str) -> dict:
 
 
 @router.get("/{evaluacion_id}")
-def descargar_informe(evaluacion_id: str, revision: bool = True, preliminar: bool = False) -> Response:
+def descargar_informe(
+    evaluacion_id: str,
+    revision: bool = True,
+    preliminar: bool = False,
+    formato: Literal["docx", "pdf"] = "docx",
+) -> Response:
     """`revision=true` (default) resalta el texto por su origen dentro del
     motor de recomendaciones, para la validación piloto de la Etapa 6;
     `revision=false` produce el informe "limpio" tal como se entregaría a
@@ -57,7 +69,7 @@ def descargar_informe(evaluacion_id: str, revision: bool = True, preliminar: boo
     la empresa al terminar la autoevaluación (aviso, sin firma)."""
     try:
         contenido, nombre_archivo = generar_informe(
-            evaluacion_id, modo_revision=revision, preliminar=preliminar
+            evaluacion_id, modo_revision=revision, preliminar=preliminar, formato=formato
         )
     except EvaluacionNoEncontrada as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -66,6 +78,6 @@ def descargar_informe(evaluacion_id: str, revision: bool = True, preliminar: boo
 
     return Response(
         content=contenido,
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        media_type=TIPO_POR_FORMATO[formato],
         headers={"Content-Disposition": f'attachment; filename="{nombre_archivo}"'},
     )

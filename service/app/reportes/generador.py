@@ -21,6 +21,7 @@ from . import colores_revision as colores
 from . import estilos
 from .grafica import generar_grafica_radar, generar_grafica_temas, generar_heatmap_items
 from .models import DatosEvaluacion
+from .pdf import convertir_docx_a_pdf
 from .repository import fetch_datos_evaluacion
 
 PLANTILLA_BASE = Path(__file__).resolve().parent.parent / "templates" / "informe_base.docx"
@@ -102,7 +103,10 @@ def _secciones_instrumento(datos: DatosEvaluacion) -> str:
 
 
 def nombre_archivo_informe(
-    empresa_nombre: str, modo_revision: bool = False, preliminar: bool = False
+    empresa_nombre: str,
+    modo_revision: bool = False,
+    preliminar: bool = False,
+    formato: str = "docx",
 ) -> str:
     """"Peñas & Hijos, S.A." → "Informe-prediagnostico-empresarial-Penas-Hijos-S-A.docx".
     Sin acentos ni símbolos, para que el nombre no se altere al descargarlo o
@@ -118,14 +122,17 @@ def nombre_archivo_informe(
         partes.append("PRELIMINAR")
     if modo_revision:
         partes.append("revision")
-    return "-".join(partes) + ".docx"
+    return "-".join(partes) + f".{formato}"
 
 
 def generar_informe(
-    evaluacion_id: str, modo_revision: bool = True, preliminar: bool = False
+    evaluacion_id: str,
+    modo_revision: bool = True,
+    preliminar: bool = False,
+    formato: str = "docx",
 ) -> tuple[bytes, str]:
     """Punto de entrada usado por la API: trae los datos de la evaluación de
-    la base de datos y produce el `.docx` final y su nombre de archivo.
+    la base de datos y produce el informe final y su nombre de archivo.
 
     `modo_revision` resalta el texto por su origen (dato de la empresa,
     resultado calculado, plantilla fija, recomendación de catálogo) para
@@ -135,11 +142,19 @@ def generar_informe(
 
     `preliminar` es la versión que descarga la propia empresa al terminar la
     autoevaluación: lleva un aviso de que no ha sido revisada y no lleva la
-    firma del responsable (el informe oficial se entrega después de revisarlo)."""
+    firma del responsable (el informe oficial se entrega después de revisarlo).
+
+    `formato` es "docx" o "pdf"; el PDF se dibuja a partir del mismo `.docx`."""
     with get_connection() as conn:
         datos = fetch_datos_evaluacion(conn, evaluacion_id)
     contenido = generar_informe_desde_datos(datos, modo_revision=modo_revision, preliminar=preliminar)
-    return contenido, nombre_archivo_informe(datos.empresa_nombre, modo_revision, preliminar)
+    if formato == "pdf":
+        contenido = convertir_docx_a_pdf(
+            contenido, titulo=f"Informe de prediagnóstico empresarial - {datos.empresa_nombre}"
+        )
+    return contenido, nombre_archivo_informe(
+        datos.empresa_nombre, modo_revision, preliminar, formato
+    )
 
 
 def calcular_resultados(

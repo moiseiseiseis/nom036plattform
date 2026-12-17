@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Spinner } from "@/components/Spinner";
 
-const TIPO_DOCX = "wordprocessingml";
+const TIPOS_INFORME = /wordprocessingml|application\/pdf/;
 
 /** Descarga con indicador de progreso: un enlace normal no da ninguna señal
  * mientras se genera el informe, que tarda más si el servicio estaba dormido. */
@@ -27,7 +27,7 @@ export function BotonDescarga({
     try {
       const respuesta = await fetch(href);
       // En el panel, con la sesión vencida, el proxy redirige al login y llega HTML con status 200.
-      if (!respuesta.ok || !respuesta.headers.get("content-type")?.includes(TIPO_DOCX)) {
+      if (!respuesta.ok || !TIPOS_INFORME.test(respuesta.headers.get("content-type") ?? "")) {
         setError(true);
         return;
       }
